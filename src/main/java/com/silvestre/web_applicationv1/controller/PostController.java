@@ -12,6 +12,7 @@ import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -45,12 +46,54 @@ public class PostController {
             @RequestPart(value = "image", required = false) MultipartFile imageFile,
             Principal principal) {
         
+        System.out.println("🎯 ========== CONTROLLER - POST CREATION START ==========");
+        System.out.println("🎯 Principal name: " + principal.getName());
+        System.out.println("🎯 Principal class: " + principal.getClass().getName());
+        System.out.println("🎯 Title: " + title);
+        System.out.println("🎯 Content length: " + content.length());
+        System.out.println("🎯 Image file: " + (imageFile != null ? imageFile.getOriginalFilename() : "null"));
+        
         Post newPost = new Post();
         newPost.setTitle(title);
         newPost.setContent(content);
 
         Post savedPost = postService.createPost(newPost, imageFile, principal.getName());
+        
+        System.out.println("🎯 ========== CONTROLLER - POST CREATION SUCCESS ==========");
         return new ResponseEntity<>(savedPost, HttpStatus.CREATED);
+    }
+
+    // 🆕 MISSING ENDPOINTS - ADD THESE!
+    @PutMapping("/{postId}")
+    public ResponseEntity<Post> updatePost(
+            @PathVariable Long postId,
+            @RequestBody PostUpdateDto postUpdateDto,
+            Principal principal) {
+        try {
+            System.out.println("📝 Updating post: " + postId);
+            
+            Post postDetails = new Post();
+            postDetails.setTitle(postUpdateDto.getTitle());
+            postDetails.setContent(postUpdateDto.getContent());
+            
+            Post updatedPost = postService.updatePost(postId, postDetails);
+            return ResponseEntity.ok(updatedPost);
+        } catch (Exception e) {
+            System.out.println("❌ Failed to update post: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @DeleteMapping("/{postId}")
+    public ResponseEntity<?> deletePost(@PathVariable Long postId, Principal principal) {
+        try {
+            System.out.println("🗑️ Deleting post: " + postId);
+            postService.deletePost(postId);
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            System.out.println("❌ Failed to delete post: " + e.getMessage());
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
     }
 
     // 🆕 COMMENT ENDPOINTS
@@ -122,5 +165,27 @@ class ReplyDto {
     
     public void setText(String text) {
         this.text = text;
+    }
+}
+
+// 🆕 ADD THIS DTO FOR POST UPDATES
+class PostUpdateDto {
+    private String title;
+    private String content;
+    
+    public String getTitle() {
+        return title;
+    }
+    
+    public void setTitle(String title) {
+        this.title = title;
+    }
+    
+    public String getContent() {
+        return content;
+    }
+    
+    public void setContent(String content) {
+        this.content = content;
     }
 }

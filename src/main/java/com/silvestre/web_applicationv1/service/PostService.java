@@ -86,48 +86,116 @@ public class PostService {
     // YOUR EXISTING METHODS
     public Post createPost(Post post, MultipartFile imageFile, String username) {
         try {
-            System.out.println("🚀 Creating post for user: " + username);
+            System.out.println("🚀 ========== POST CREATION START ==========");
+            System.out.println("📝 Username from principal: " + username);
             
-            User user = userRepository.findByEmail(username)
-                .orElseThrow(() -> new RuntimeException("User not found: " + username));
+            // 🔍 STEP 1: Check user lookup
+            System.out.println("👤 STEP 1 - Looking up user by email: " + username);
+            Optional<User> userOptional = userRepository.findByEmail(username);
             
-            post.setAuthor(user);
-            
-            if (imageFile != null && !imageFile.isEmpty()) {
-                System.out.println("📸 Processing image file: " + imageFile.getOriginalFilename());
-                String imageUrl = saveImage(imageFile);
-                post.setImageUrl(imageUrl); 
-                System.out.println("✅ Image saved with URL: " + imageUrl);
-            } else {
-                System.out.println("ℹ️ No image file provided");
+            if (userOptional.isEmpty()) {
+                System.out.println("❌ USER LOOKUP FAILED - No user found with email: " + username);
+                System.out.println("🔍 Available users in database:");
+                userRepository.findAll().forEach(u -> System.out.println("   - " + u.getEmail()));
+                throw new RuntimeException("User not found: " + username);
             }
             
-            Post savedPost = postRepository.save(post);
-            System.out.println("💾 Post saved successfully with ID: " + savedPost.getId());
-            return savedPost;
+            User user = userOptional.get();
+            System.out.println("✅ STEP 1 SUCCESS - User found: " + user.getEmail() + " (ID: " + user.getId() + ")");
+            post.setAuthor(user);
+            
+            // 🔍 STEP 2: Handle image
+            if (imageFile != null && !imageFile.isEmpty()) {
+                System.out.println("🖼️ STEP 2 - Processing image file...");
+                try {
+                    String imageUrl = saveImage(imageFile);
+                    post.setImageUrl(imageUrl); 
+                    System.out.println("✅ STEP 2 SUCCESS - Image saved: " + imageUrl);
+                } catch (Exception e) {
+                    System.out.println("❌ STEP 2 FAILED - Image processing error: " + e.getMessage());
+                    throw e;
+                }
+            } else {
+                System.out.println("ℹ️ STEP 2 SKIPPED - No image provided");
+                post.setImageUrl(null);
+            }
+            
+            // 🔍 STEP 3: Prepare post for saving
+            System.out.println("💾 STEP 3 - Preparing post for database save...");
+            System.out.println("   - Title: " + post.getTitle());
+            System.out.println("   - Content: " + post.getContent());
+            System.out.println("   - Author: " + (post.getAuthor() != null ? post.getAuthor().getEmail() : "NULL"));
+            System.out.println("   - Image URL: " + post.getImageUrl());
+            
+            // 🔍 STEP 4: Save to database
+            System.out.println("💾 STEP 4 - Saving post to database...");
+            try {
+                Post savedPost = postRepository.save(post);
+                System.out.println("✅ STEP 4 SUCCESS - Post saved with ID: " + savedPost.getId());
+                System.out.println("🎉 ========== POST CREATION COMPLETE ==========");
+                return savedPost;
+            } catch (Exception e) {
+                System.out.println("❌ STEP 4 FAILED - Database save error: " + e.getMessage());
+                System.out.println("❌ Error type: " + e.getClass().getName());
+                e.printStackTrace();
+                throw e;
+            }
             
         } catch (Exception e) {
-            System.out.println("❌ Failed to create post (SERVER EXCEPTION): " + e.getMessage());
+            System.out.println("💥 ========== POST CREATION FAILED ==========");
+            System.out.println("💥 Final error: " + e.getMessage());
+            System.out.println("💥 Error type: " + e.getClass().getName());
             e.printStackTrace();
+            System.out.println("💥 ===========================================");
             throw new RuntimeException("Failed to create post: " + e.getMessage(), e);
         }
     }
 
     private String saveImage(MultipartFile imageFile) throws IOException {
-        if (Files.notExists(UPLOAD_PATH)) {
-            Files.createDirectories(UPLOAD_PATH);
-            System.out.println("📁 Upload directory created at: " + UPLOAD_PATH.toAbsolutePath());
-        } else {
-            System.out.println("📁 Upload directory already exists at: " + UPLOAD_PATH.toAbsolutePath());
+        try {
+            System.out.println("🖼️ Starting image save process...");
+            
+            if (Files.notExists(UPLOAD_PATH)) {
+                System.out.println("📁 Creating upload directory...");
+                Files.createDirectories(UPLOAD_PATH);
+                System.out.println("✅ Upload directory created at: " + UPLOAD_PATH.toAbsolutePath());
+            } else {
+                System.out.println("📁 Upload directory exists at: " + UPLOAD_PATH.toAbsolutePath());
+            }
+            
+            // Check directory permissions
+            System.out.println("🔐 Checking directory permissions...");
+            System.out.println("   - Readable: " + Files.isReadable(UPLOAD_PATH));
+            System.out.println("   - Writable: " + Files.isWritable(UPLOAD_PATH));
+            System.out.println("   - Executable: " + Files.isExecutable(UPLOAD_PATH));
+            
+            String originalFilename = org.springframework.util.StringUtils.cleanPath(imageFile.getOriginalFilename());
+            String fileName = System.currentTimeMillis() + "_" + originalFilename;
+            Path destinationFile = UPLOAD_PATH.resolve(fileName);
+            
+            System.out.println("💾 Saving file: " + fileName);
+            System.out.println("   - Destination: " + destinationFile.toAbsolutePath());
+            
+            Files.copy(imageFile.getInputStream(), destinationFile, StandardCopyOption.REPLACE_EXISTING);
+            
+            // Verify file was saved
+            if (Files.exists(destinationFile)) {
+                long fileSize = Files.size(destinationFile);
+                System.out.println("✅ File saved successfully!");
+                System.out.println("   - Final size: " + fileSize + " bytes");
+                System.out.println("   - Final path: " + destinationFile.toAbsolutePath());
+            } else {
+                System.out.println("❌ File save verification failed - file doesn't exist!");
+            }
+            
+            String publicUrl = PUBLIC_PATH_PREFIX + fileName;
+            System.out.println("🌐 Public URL: " + publicUrl);
+            return publicUrl;
+            
+        } catch (Exception e) {
+            System.out.println("❌ Image save process failed: " + e.getMessage());
+            throw e;
         }
-        
-        String originalFilename = org.springframework.util.StringUtils.cleanPath(imageFile.getOriginalFilename());
-        String fileName = System.currentTimeMillis() + "_" + originalFilename;
-        Path destinationFile = UPLOAD_PATH.resolve(fileName);
-        Files.copy(imageFile.getInputStream(), destinationFile, StandardCopyOption.REPLACE_EXISTING);
-        
-        System.out.println("✅ File saved successfully to: " + destinationFile.toAbsolutePath());
-        return PUBLIC_PATH_PREFIX + fileName; 
     }
 
     public List<Post> getAllPosts() {
