@@ -1,44 +1,29 @@
-version: '3.8'
+
 services:
-  # ----------------------------------------------------------------
-  # POSTGRES DATABASE SERVICE
-  # ----------------------------------------------------------------
   postgres:
     image: postgres:16
     container_name: dev-postgres
     environment:
       POSTGRES_DB: dev
       POSTGRES_USER: postgres
-      POSTGRES_PASSWORD: 123456
+      POSTGRES_PASSWORD: 123
     ports:
       - "5432:5432"
     volumes:
       - pg_data:/var/lib/postgresql/data
     restart: unless-stopped
 
-  # ----------------------------------------------------------------
-  # SPRING BOOT APPLICATION SERVICE
-  # ----------------------------------------------------------------
   springboot-app:
     build: .
     container_name: my-springboot-app
     ports:
       - "8080:8080"
-    
-    # Only need environment variables for non-database config
     environment:
-      # These are still needed from .env file
-      PAYMONGO_SECRET_KEY: ${PAYMONGO_SECRET_KEY}
-      PAYMONGO_PUBLIC_KEY: ${PAYMONGO_PUBLIC_KEY}
-      ALLOWED_ORIGINS: ${ALLOWED_ORIGINS}
-      SPRING_MAIL_USERNAME: ${SPRING_MAIL_USERNAME}
-      SPRING_MAIL_PASSWORD: ${SPRING_MAIL_PASSWORD}
-      JWT_SECRET_KEY: ${JWT_SECRET_KEY}
-      JWT_EXPIRATION_MS: ${JWT_EXPIRATION_MS}
-
+      SPRING_DATASOURCE_URL: jdbc:postgresql://postgres:5432/dev
+      SPRING_DATASOURCE_USERNAME: postgress
+      SPRING_DATASOURCE_PASSWORD: 123
     depends_on:
       - postgres
-    restart: on-failure
 
 volumes:
   pg_data:

@@ -1,12 +1,5 @@
 package com.silvestre.web_applicationv1.service;
 
-import com.silvestre.web_applicationv1.entity.*;
-import com.silvestre.web_applicationv1.repository.*;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.data.domain.Sort;
-import org.springframework.stereotype.Service;
-import org.springframework.web.multipart.MultipartFile;
-
 import java.io.IOException;
 import java.nio.file.Files;
 import java.nio.file.Path;
@@ -14,6 +7,20 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.List;
 import java.util.Optional;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.data.domain.Sort;
+import org.springframework.stereotype.Service;
+import org.springframework.web.multipart.MultipartFile;
+
+import com.silvestre.web_applicationv1.entity.Comment;
+import com.silvestre.web_applicationv1.entity.Post;
+import com.silvestre.web_applicationv1.entity.Reply;
+import com.silvestre.web_applicationv1.entity.User;
+import com.silvestre.web_applicationv1.repository.CommentRepository;
+import com.silvestre.web_applicationv1.repository.PostRepository;
+import com.silvestre.web_applicationv1.repository.ReplyRepository;
+import com.silvestre.web_applicationv1.repository.UserRepository;
 
 @Service
 public class PostService {
@@ -33,37 +40,6 @@ public class PostService {
     @Autowired
     private ReplyRepository replyRepository;
 
-    // 🆕 LIKE METHODS
-    public void toggleLike(Long postId, String username) {
-        Post post = postRepository.findById(postId)
-            .orElseThrow(() -> new RuntimeException("Post not found"));
-        
-        User user = userRepository.findByEmail(username)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-            
-        if (post.getLikedBy().contains(user)) {
-            post.getLikedBy().remove(user);
-        } else {
-            post.getLikedBy().add(user);
-        }
-        
-        postRepository.save(post);
-    }
-    
-    public int getLikeCount(Long postId) {
-        Post post = postRepository.findById(postId)
-            .orElseThrow(() -> new RuntimeException("Post not found"));
-        return post.getLikedBy().size();
-    }
-    
-    public boolean hasUserLiked(Long postId, String username) {
-        Post post = postRepository.findById(postId)
-            .orElseThrow(() -> new RuntimeException("Post not found"));
-        User user = userRepository.findByEmail(username)
-            .orElseThrow(() -> new RuntimeException("User not found"));
-        return post.getLikedBy().contains(user);
-    }
-    
     // 🆕 COMMENT METHODS
     public Comment addComment(Long postId, String text, String username) {
         Post post = postRepository.findById(postId)
@@ -107,7 +83,7 @@ public class PostService {
         commentRepository.delete(comment);
     }
 
-    // YOUR EXISTING METHODS (UNCHANGED)
+    // YOUR EXISTING METHODS
     public Post createPost(Post post, MultipartFile imageFile, String username) {
         try {
             System.out.println("🚀 Creating post for user: " + username);
