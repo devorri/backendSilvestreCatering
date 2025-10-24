@@ -27,16 +27,35 @@ import com.silvestre.web_applicationv1.service.PostService;
 
 @RestController
 @RequestMapping("/api/posts")
-@CrossOrigin(origins = "http://localhost:5173")
+@CrossOrigin(origins = "http://localhost:5173", allowCredentials = "true")
 public class PostController {
 
     @Autowired
     private PostService postService;
 
-    // EXISTING ENDPOINTS
+    // 🆕 FIXED GET ENDPOINT - Populate authorName to avoid lazy loading issues
     @GetMapping
-    public List<Post> getAllPosts() {
-        return postService.getAllPosts();
+    public ResponseEntity<List<Post>> getAllPosts() {
+        try {
+            System.out.println("🎯 Fetching all posts...");
+            List<Post> posts = postService.getAllPosts();
+            
+            // Populate authorName for each post to avoid lazy loading issues
+            for (Post post : posts) {
+                if (post.getAuthor() != null) {
+                    String authorName = post.getAuthor().getFirstname() + " " + post.getAuthor().getLastname();
+                    post.setAuthorName(authorName);
+                    System.out.println("🎯 Post " + post.getId() + " author: " + authorName);
+                }
+            }
+            
+            System.out.println("🎯 Successfully fetched " + posts.size() + " posts");
+            return ResponseEntity.ok(posts);
+        } catch (Exception e) {
+            System.out.println("❌ Error fetching posts: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
     }
 
     @PostMapping(consumes = MediaType.MULTIPART_FORM_DATA_VALUE)
@@ -59,11 +78,17 @@ public class PostController {
 
         Post savedPost = postService.createPost(newPost, imageFile, principal.getName());
         
+        // Populate authorName for the response
+        if (savedPost.getAuthor() != null) {
+            String authorName = savedPost.getAuthor().getFirstname() + " " + savedPost.getAuthor().getLastname();
+            savedPost.setAuthorName(authorName);
+        }
+        
         System.out.println("🎯 ========== CONTROLLER - POST CREATION SUCCESS ==========");
         return new ResponseEntity<>(savedPost, HttpStatus.CREATED);
     }
 
-    // 🆕 MISSING ENDPOINTS - ADD THESE!
+    // 🆕 FIXED UPDATE ENDPOINT
     @PutMapping("/{postId}")
     public ResponseEntity<Post> updatePost(
             @PathVariable Long postId,
@@ -77,9 +102,17 @@ public class PostController {
             postDetails.setContent(postUpdateDto.getContent());
             
             Post updatedPost = postService.updatePost(postId, postDetails);
+            
+            // Populate authorName for the response
+            if (updatedPost.getAuthor() != null) {
+                String authorName = updatedPost.getAuthor().getFirstname() + " " + updatedPost.getAuthor().getLastname();
+                updatedPost.setAuthorName(authorName);
+            }
+            
             return ResponseEntity.ok(updatedPost);
         } catch (Exception e) {
             System.out.println("❌ Failed to update post: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
@@ -92,6 +125,7 @@ public class PostController {
             return ResponseEntity.ok().build();
         } catch (Exception e) {
             System.out.println("❌ Failed to delete post: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
@@ -105,6 +139,8 @@ public class PostController {
             Comment comment = postService.addComment(postId, commentDto.getText(), principal.getName());
             return new ResponseEntity<>(comment, HttpStatus.CREATED);
         } catch (Exception e) {
+            System.out.println("❌ Failed to add comment: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
@@ -115,6 +151,8 @@ public class PostController {
             List<Comment> comments = postService.getComments(postId);
             return ResponseEntity.ok(comments);
         } catch (Exception e) {
+            System.out.println("❌ Failed to get comments: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
@@ -128,6 +166,8 @@ public class PostController {
             Reply reply = postService.addReply(commentId, replyDto.getText(), principal.getName());
             return new ResponseEntity<>(reply, HttpStatus.CREATED);
         } catch (Exception e) {
+            System.out.println("❌ Failed to add reply: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
@@ -138,6 +178,8 @@ public class PostController {
             postService.deleteComment(commentId, principal.getName());
             return ResponseEntity.ok().build();
         } catch (Exception e) {
+            System.out.println("❌ Failed to delete comment: " + e.getMessage());
+            e.printStackTrace();
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(e.getMessage());
         }
     }

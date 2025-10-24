@@ -8,6 +8,7 @@ import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.core.Ordered;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationManager;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.authentication.builders.AuthenticationManagerBuilder;
@@ -44,9 +45,15 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
             .cors(Customizer.withDefaults())
             .authorizeHttpRequests(auth -> auth
-                // TEMPORARY: Allow ALL requests for debugging
-                .anyRequest().permitAll()
-            )
+                .requestMatchers("/public/**", "/h2-console/**", "/login", "/upload",
+                        "/public/user/upload-avatar","/paymongo/**",
+                        "/api/featured-services", "/api/featured-services/**", "/api/menu-bundle"
+                ).permitAll()
+                .requestMatchers(HttpMethod.POST, "/api/posts").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.PUT, "/api/posts/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.DELETE, "/api/posts/**").hasRole("ADMIN")
+                .requestMatchers(HttpMethod.GET, "/api/posts", "/api/posts/**").permitAll()
+                .anyRequest().authenticated())
             .formLogin(AbstractHttpConfigurer::disable)
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS)

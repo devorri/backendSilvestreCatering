@@ -67,4 +67,13 @@ public class User {
         this.dateAdded = LocalDateTime.now();
     }
 
+    // Add this method for Post entity to use
+    public String getUsername() {
+        return this.email; // Using email as username
+    }
+
+    // Add this method to get full name
+    public String getFullName() {
+        return firstname + " " + lastname;
+    }
 }
