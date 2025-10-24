@@ -53,7 +53,7 @@ public class SecurityConfig {
                 .requestMatchers(HttpMethod.POST, "/api/posts").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/posts/**").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.DELETE, "/api/posts/**").hasRole("ADMIN")
-                // Allow GET for everyone (adjust as needed)
+                // Allow GET for everyone (including unauthenticated users)
                 .requestMatchers(HttpMethod.GET, "/api/posts", "/api/posts/**").permitAll()
                 .anyRequest().authenticated())
             .formLogin(AbstractHttpConfigurer::disable)
