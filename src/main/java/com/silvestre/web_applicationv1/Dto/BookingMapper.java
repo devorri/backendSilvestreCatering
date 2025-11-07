@@ -1,15 +1,15 @@
 package com.silvestre.web_applicationv1.Dto;
 
-import com.silvestre.web_applicationv1.entity.Booking;
-import com.silvestre.web_applicationv1.entity.Payments;
-import com.silvestre.web_applicationv1.entity.BookingStaffAssignment;
-import com.silvestre.web_applicationv1.entity.Staff;
-import org.springframework.stereotype.Component;
-
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.stream.Collectors;
-import java.util.List;
+
+import org.springframework.stereotype.Component;
+
+import com.silvestre.web_applicationv1.entity.Booking;
+import com.silvestre.web_applicationv1.entity.BookingStaffAssignment;
+import com.silvestre.web_applicationv1.entity.Payments;
+import com.silvestre.web_applicationv1.entity.Staff;
 
 @Component
 public class BookingMapper {

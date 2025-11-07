@@ -1,8 +1,8 @@
 package com.silvestre.web_applicationv1.service;
 
-import org.springframework.stereotype.Service;
-
 import java.security.SecureRandom;
+
+import org.springframework.stereotype.Service;
 
 @Service
 public class ReferenceNumberGeneratorService {

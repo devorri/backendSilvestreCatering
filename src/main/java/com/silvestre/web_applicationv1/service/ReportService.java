@@ -1,15 +1,16 @@
 package com.silvestre.web_applicationv1.service;
 
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
+
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.stereotype.Service;
+
 import com.silvestre.web_applicationv1.Dto.BookingReportDTO;
 import com.silvestre.web_applicationv1.Dto.RevenueByMonthDTO;
 import com.silvestre.web_applicationv1.Dto.StatusCountDTO;
 import com.silvestre.web_applicationv1.repository.ReportRepository;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.stereotype.Service;
-
-import java.util.Collections;
-import java.util.List;
-import java.util.Map;
 
 @Service
 public class ReportService {

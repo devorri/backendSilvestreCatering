@@ -1,13 +1,17 @@
 package com.silvestre.web_applicationv1.response;
 
-import com.silvestre.web_applicationv1.Dto.UserChatDto;
-import com.silvestre.web_applicationv1.entity.Booking;
-import com.silvestre.web_applicationv1.entity.Quotation;
-import com.silvestre.web_applicationv1.enums.BookingStatus;
-import lombok.*;
-
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
+
+import com.silvestre.web_applicationv1.Dto.UserChatDto;
+import com.silvestre.web_applicationv1.entity.Booking;
+import com.silvestre.web_applicationv1.enums.BookingStatus;
+
+import lombok.AllArgsConstructor;
+import lombok.Builder;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+import lombok.Setter;
 
 @Getter
 @Setter
