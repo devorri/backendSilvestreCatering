@@ -21,29 +21,24 @@ import java.util.List;
 @AllArgsConstructor
 @NoArgsConstructor
 public class Booking {
-
-
     @Id @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-
     @OneToOne(fetch = FetchType.LAZY)
-    @JoinColumn(name = "quotation_id", nullable = false, unique = true) // enforce uniqueness
+    @JoinColumn(name = "quotation_id", nullable = false, unique = true)
     private Quotation quotation;
-
 
     private LocalDateTime requestedDate;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
 
     @Enumerated(EnumType.STRING)
-    private BookingStatus bookingStatus;  // CONFIRMED, CANCELLED, etc.
+    private BookingStatus bookingStatus;
 
     @ManyToOne
-    @JoinColumn (name = "user_id")
+    @JoinColumn(name = "user_id")
     private User user;
 
-    // ✅ Payment info
     private BigDecimal totalAmount;
     private BigDecimal amountPaid;
     private BigDecimal balance;
@@ -51,6 +46,10 @@ public class Booking {
     @JsonManagedReference
     @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
     private List<Payments> payments = new ArrayList<>();
+
+    // ✅ ADD THIS: Staff assignments
+    @OneToMany(mappedBy = "booking", cascade = CascadeType.ALL, orphanRemoval = true)
+    private List<BookingStaffAssignment> staffAssignments = new ArrayList<>();
 
     @PrePersist
     protected void onCreate() {
@@ -66,5 +65,16 @@ public class Booking {
     public void addPayment(Payments payment) {
         payments.add(payment);
         payment.setBooking(this);
+    }
+
+    // ✅ ADD THIS: Staff assignment methods
+    public void addStaffAssignment(BookingStaffAssignment assignment) {
+        staffAssignments.add(assignment);
+        assignment.setBooking(this);
+    }
+
+    public void removeStaffAssignment(BookingStaffAssignment assignment) {
+        staffAssignments.remove(assignment);
+        assignment.setBooking(null);
     }
 }

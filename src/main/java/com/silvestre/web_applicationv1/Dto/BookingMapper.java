@@ -2,11 +2,14 @@ package com.silvestre.web_applicationv1.Dto;
 
 import com.silvestre.web_applicationv1.entity.Booking;
 import com.silvestre.web_applicationv1.entity.Payments;
+import com.silvestre.web_applicationv1.entity.BookingStaffAssignment;
+import com.silvestre.web_applicationv1.entity.Staff;
 import org.springframework.stereotype.Component;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.util.stream.Collectors;
+import java.util.List;
 
 @Component
 public class BookingMapper {
@@ -49,6 +52,13 @@ public class BookingMapper {
                     .collect(Collectors.toList()));
         }
 
+        // ✅ ADD THIS: Staff assignments
+        if (booking.getStaffAssignments() != null) {
+            dto.setAssignedStaff(booking.getStaffAssignments().stream()
+                    .map(this::toStaffDTO)
+                    .collect(Collectors.toList()));
+        }
+
         return dto;
     }
 
@@ -67,13 +77,32 @@ public class BookingMapper {
 
         // Payment info
         dto.setStatus(payment.getStatus());
-        dto.setPaymentMethod(payment.getSourceType()); // Use sourceType as payment method
+        dto.setPaymentMethod(payment.getSourceType());
         dto.setTransactionId(payment.getPaymongoPaymentId());
-        dto.setPaymentDate(payment.getPaidAt()); // Use paidAt as payment date
+        dto.setPaymentDate(payment.getPaidAt());
         dto.setCustomerName(payment.getCustomerName());
         dto.setCustomerEmail(payment.getCustomerEmail());
         dto.setDescription(payment.getDescription());
         dto.setCurrency(payment.getCurrency());
+
+        return dto;
+    }
+
+    // ✅ ADD THIS: Convert staff assignment to StaffDTO
+    private StaffDTO toStaffDTO(BookingStaffAssignment assignment) {
+        if (assignment == null || assignment.getStaff() == null) {
+            return null;
+        }
+
+        Staff staff = assignment.getStaff();
+        StaffDTO dto = new StaffDTO();
+        dto.setStaffId(staff.getStaffId());
+        dto.setName(staff.getName());
+        dto.setRole(staff.getRole());
+        dto.setCategory(staff.getCategory());
+        dto.setAvatarInitials(staff.getAvatarInitials());
+        dto.setContactInfo(staff.getContactInfo());
+        dto.setIsActive(staff.getIsActive());
 
         return dto;
     }
@@ -83,7 +112,7 @@ public class BookingMapper {
             return BigDecimal.ZERO;
         }
         return BigDecimal.valueOf(amountInCentavos)
-                .movePointLeft(2) // Equivalent to divide by 100
-                .setScale(2, java.math.RoundingMode.HALF_UP); }
-
+                .movePointLeft(2)
+                .setScale(2, RoundingMode.HALF_UP);
+    }
 }

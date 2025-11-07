@@ -47,7 +47,11 @@ public class SecurityConfig {
             .authorizeHttpRequests(auth -> auth
                 .requestMatchers("/public/**", "/h2-console/**", "/login", "/upload",
                         "/public/user/upload-avatar","/paymongo/**",
-                        "/api/featured-services", "/api/featured-services/**", "/api/menu-bundle"
+                        "/api/featured-services", "/api/featured-services/**", "/api/menu-bundle",
+                        "/uploads/**",
+                        "/api/posts/*/likes", "/api/posts/*/liked", "/api/posts/*/comments/count",
+                        "/api/posts/*/comments", "/api/posts/comments/*/replies",
+                        "/api/comments/*/replies"  // ADDED: This fixes the 403 error for replies
                 ).permitAll()
                 .requestMatchers(HttpMethod.POST, "/api/posts").hasRole("ADMIN")
                 .requestMatchers(HttpMethod.PUT, "/api/posts/**").hasRole("ADMIN")

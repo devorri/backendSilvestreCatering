@@ -40,7 +40,37 @@ public class PostService {
     @Autowired
     private ReplyRepository replyRepository;
 
-    // 🆕 COMMENT METHODS
+    public int getLikeCount(Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        return 0;
+    }
+
+    public boolean hasUserLikedPost(Long postId, String username) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        return false;
+    }
+
+    public void likePost(Long postId, String username) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        System.out.println("👍 Like functionality not implemented yet for post: " + postId);
+    }
+
+    public void unlikePost(Long postId, String username) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        System.out.println("👎 Unlike functionality not implemented yet for post: " + postId);
+    }
+
+    public int getCommentsCount(Long postId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        long count = commentRepository.countByPost(post);
+        return (int) count;
+    }
+
     public Comment addComment(Long postId, String text, String username) {
         Post post = postRepository.findById(postId)
             .orElseThrow(() -> new RuntimeException("Post not found"));
@@ -59,7 +89,6 @@ public class PostService {
         return commentRepository.findByPostOrderByIdAsc(post);
     }
     
-    // 🆕 REPLY METHODS
     public Reply addReply(Long commentId, String text, String username) {
         Comment comment = commentRepository.findById(commentId)
             .orElseThrow(() -> new RuntimeException("Comment not found"));
@@ -83,13 +112,11 @@ public class PostService {
         commentRepository.delete(comment);
     }
 
-    // YOUR EXISTING METHODS
     public Post createPost(Post post, MultipartFile imageFile, String username) {
         try {
             System.out.println("🚀 ========== POST CREATION START ==========");
             System.out.println("📝 Username from principal: " + username);
             
-            // 🔍 STEP 1: Check user lookup
             System.out.println("👤 STEP 1 - Looking up user by email: " + username);
             Optional<User> userOptional = userRepository.findByEmail(username);
             
@@ -104,7 +131,6 @@ public class PostService {
             System.out.println("✅ STEP 1 SUCCESS - User found: " + user.getEmail() + " (ID: " + user.getId() + ")");
             post.setAuthor(user);
             
-            // 🔍 STEP 2: Handle image
             if (imageFile != null && !imageFile.isEmpty()) {
                 System.out.println("🖼️ STEP 2 - Processing image file...");
                 try {
@@ -120,14 +146,12 @@ public class PostService {
                 post.setImageUrl(null);
             }
             
-            // 🔍 STEP 3: Prepare post for saving
             System.out.println("💾 STEP 3 - Preparing post for database save...");
             System.out.println("   - Title: " + post.getTitle());
             System.out.println("   - Content: " + post.getContent());
             System.out.println("   - Author: " + (post.getAuthor() != null ? post.getAuthor().getEmail() : "NULL"));
             System.out.println("   - Image URL: " + post.getImageUrl());
             
-            // 🔍 STEP 4: Save to database
             System.out.println("💾 STEP 4 - Saving post to database...");
             try {
                 Post savedPost = postRepository.save(post);
@@ -163,7 +187,6 @@ public class PostService {
                 System.out.println("📁 Upload directory exists at: " + UPLOAD_PATH.toAbsolutePath());
             }
             
-            // Check directory permissions
             System.out.println("🔐 Checking directory permissions...");
             System.out.println("   - Readable: " + Files.isReadable(UPLOAD_PATH));
             System.out.println("   - Writable: " + Files.isWritable(UPLOAD_PATH));
@@ -178,7 +201,6 @@ public class PostService {
             
             Files.copy(imageFile.getInputStream(), destinationFile, StandardCopyOption.REPLACE_EXISTING);
             
-            // Verify file was saved
             if (Files.exists(destinationFile)) {
                 long fileSize = Files.size(destinationFile);
                 System.out.println("✅ File saved successfully!");
@@ -197,6 +219,14 @@ public class PostService {
             throw e;
         }
     }
+
+
+
+    public List<Reply> getReplies(Long commentId) {
+    Comment comment = commentRepository.findById(commentId)
+            .orElseThrow(() -> new RuntimeException("Comment not found"));
+    return replyRepository.findByCommentOrderByIdAsc(comment);
+}
 
     public List<Post> getAllPosts() {
         List<Post> posts = postRepository.findAll(Sort.by(Sort.Direction.DESC, "id"));

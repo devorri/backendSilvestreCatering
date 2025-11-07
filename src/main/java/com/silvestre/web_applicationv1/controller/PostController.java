@@ -33,14 +33,12 @@ public class PostController {
     @Autowired
     private PostService postService;
 
-    // 🆕 FIXED GET ENDPOINT - Populate authorName to avoid lazy loading issues
     @GetMapping
     public ResponseEntity<List<Post>> getAllPosts() {
         try {
             System.out.println("🎯 Fetching all posts...");
             List<Post> posts = postService.getAllPosts();
             
-            // Populate authorName for each post to avoid lazy loading issues
             for (Post post : posts) {
                 if (post.getAuthor() != null) {
                     String authorName = post.getAuthor().getFirstname() + " " + post.getAuthor().getLastname();
@@ -55,6 +53,78 @@ public class PostController {
             System.out.println("❌ Error fetching posts: " + e.getMessage());
             e.printStackTrace();
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+        }
+    }
+
+    @GetMapping("/{postId}/likes")
+    public ResponseEntity<Integer> getLikeCount(@PathVariable Long postId) {
+        try {
+            int likeCount = postService.getLikeCount(postId);
+            return ResponseEntity.ok(likeCount);
+        } catch (Exception e) {
+            System.out.println("❌ Failed to get like count: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @GetMapping("/{postId}/liked")
+    public ResponseEntity<Boolean> hasUserLikedPost(@PathVariable Long postId, Principal principal) {
+        try {
+            boolean hasLiked = postService.hasUserLikedPost(postId, principal.getName());
+            return ResponseEntity.ok(hasLiked);
+        } catch (Exception e) {
+            System.out.println("❌ Failed to check like status: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @PostMapping("/{postId}/like")
+    public ResponseEntity<?> likePost(@PathVariable Long postId, Principal principal) {
+        try {
+            postService.likePost(postId, principal.getName());
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            System.out.println("❌ Failed to like post: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @DeleteMapping("/{postId}/like")
+    public ResponseEntity<?> unlikePost(@PathVariable Long postId, Principal principal) {
+        try {
+            postService.unlikePost(postId, principal.getName());
+            return ResponseEntity.ok().build();
+        } catch (Exception e) {
+            System.out.println("❌ Failed to unlike post: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @GetMapping("/{postId}/comments/count")
+    public ResponseEntity<Integer> getCommentsCount(@PathVariable Long postId) {
+        try {
+            int commentCount = postService.getCommentsCount(postId);
+            return ResponseEntity.ok(commentCount);
+        } catch (Exception e) {
+            System.out.println("❌ Failed to get comments count: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+        }
+    }
+
+    @GetMapping("/comments/{commentId}/replies")
+    public ResponseEntity<List<Reply>> getReplies(@PathVariable Long commentId) {
+        try {
+            List<Reply> replies = postService.getReplies(commentId);
+            return ResponseEntity.ok(replies);
+        } catch (Exception e) {
+            System.out.println("❌ Failed to get replies: " + e.getMessage());
+            e.printStackTrace();
+            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
         }
     }
 
@@ -78,7 +148,6 @@ public class PostController {
 
         Post savedPost = postService.createPost(newPost, imageFile, principal.getName());
         
-        // Populate authorName for the response
         if (savedPost.getAuthor() != null) {
             String authorName = savedPost.getAuthor().getFirstname() + " " + savedPost.getAuthor().getLastname();
             savedPost.setAuthorName(authorName);
@@ -88,7 +157,6 @@ public class PostController {
         return new ResponseEntity<>(savedPost, HttpStatus.CREATED);
     }
 
-    // 🆕 FIXED UPDATE ENDPOINT
     @PutMapping("/{postId}")
     public ResponseEntity<Post> updatePost(
             @PathVariable Long postId,
@@ -103,7 +171,6 @@ public class PostController {
             
             Post updatedPost = postService.updatePost(postId, postDetails);
             
-            // Populate authorName for the response
             if (updatedPost.getAuthor() != null) {
                 String authorName = updatedPost.getAuthor().getFirstname() + " " + updatedPost.getAuthor().getLastname();
                 updatedPost.setAuthorName(authorName);
@@ -130,7 +197,6 @@ public class PostController {
         }
     }
 
-    // 🆕 COMMENT ENDPOINTS
     @PostMapping("/{postId}/comments")
     public ResponseEntity<Comment> addComment(@PathVariable Long postId, 
                                             @RequestBody CommentDto commentDto,
@@ -157,7 +223,6 @@ public class PostController {
         }
     }
 
-    // 🆕 REPLY ENDPOINTS
     @PostMapping("/comments/{commentId}/replies")
     public ResponseEntity<Reply> addReply(@PathVariable Long commentId,
                                         @RequestBody ReplyDto replyDto,
@@ -185,7 +250,6 @@ public class PostController {
     }
 }
 
-// 🆕 DTO CLASSES
 class CommentDto {
     private String text;
     
@@ -210,7 +274,6 @@ class ReplyDto {
     }
 }
 
-// 🆕 ADD THIS DTO FOR POST UPDATES
 class PostUpdateDto {
     private String title;
     private String content;

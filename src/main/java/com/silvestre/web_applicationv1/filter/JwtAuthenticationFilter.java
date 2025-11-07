@@ -1,12 +1,8 @@
 package com.silvestre.web_applicationv1.filter;
 
-import com.silvestre.web_applicationv1.service.MyUserDetailsService;
-import io.jsonwebtoken.ExpiredJwtException;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.Cookie;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.List;
+
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -18,11 +14,18 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-import java.util.List;
+import com.silvestre.web_applicationv1.service.MyUserDetailsService;
+
+import io.jsonwebtoken.ExpiredJwtException;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.Cookie;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JwtAuthenticationFilter extends OncePerRequestFilter {
+    
     @Autowired
     private JwtUtil jwtUtil;
 
@@ -32,11 +35,8 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) throws ServletException {
         String path = request.getServletPath();
-        String fullPath= request.getRequestURI();
-        System.out.println("fullPath = " + fullPath);
-
-        System.out.println("Path in shouldNotFilter: " + path);
-
+        String method = request.getMethod();
+        
         boolean shouldSkip = path.equals("/login")
                 || path.equals("/api/featured-services")
                 || path.startsWith("/api/featured-services/")
@@ -46,40 +46,47 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 || path.equals("/paymongo/webhook")
                 || path.startsWith("/paymongo")
                 || path.startsWith("/upload/")
-                || path.startsWith("/h2-console");
+                || path.startsWith("/h2-console")
+                // Allow OPTIONS requests for CORS preflight
+                || "OPTIONS".equalsIgnoreCase(method);
 
-        System.out.println("shouldSkip: " + shouldSkip);
         return shouldSkip;
-          }
+    }
+
     @Override
     protected void doFilterInternal(HttpServletRequest request,
                                     HttpServletResponse response,
                                     FilterChain filterChain)
             throws ServletException, IOException {
 
-        final String jwt;
-        final String username;
-
-        jwt= extractJwtFromCookies(request);
+        final String jwt = extractJwtFromCookies(request);
+        
+        // If no JWT token, continue without authentication (let Spring Security handle authorization)
         if (jwt == null) {
-            response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
-            response.getWriter().write("Missing or invalid JWT token");
-            return; // 🔥 Stop here — no token, no access
+            filterChain.doFilter(request, response);
+            return;
         }
 
         try {
-            username = jwtUtil.extractUsername(jwt);
+            String username = jwtUtil.extractUsername(jwt);
+            
             if (username != null && SecurityContextHolder.getContext().getAuthentication() == null) {
                 UserDetails userDetails = userDetailsService.loadUserByUsername(username);
 
                 if (jwtUtil.validateToken(jwt, userDetails)) {
-                    List<GrantedAuthority> currentUserRole = jwtUtil.extractRoleFromToken(jwt);
+                    List<GrantedAuthority> authorities = jwtUtil.extractRoleFromToken(jwt);
 
                     UsernamePasswordAuthenticationToken authToken =
-                            new UsernamePasswordAuthenticationToken(userDetails, currentUserRole, currentUserRole);
+                            new UsernamePasswordAuthenticationToken(
+                                userDetails, 
+                                null, // credentials should be null after authentication
+                                authorities
+                            );
+                    
                     authToken.setDetails(new WebAuthenticationDetailsSource().buildDetails(request));
                     SecurityContextHolder.getContext().setAuthentication(authToken);
                 } else {
+                    // Token is invalid
                     clearJwtCookie(response);
                     response.setStatus(HttpServletResponse.SC_UNAUTHORIZED);
                     response.getWriter().write("Invalid JWT Token");
@@ -98,13 +105,9 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             return;
         }
 
-
-
-
+        // Continue the filter chain for successful authentication
         filterChain.doFilter(request, response);
-
     }
-
 
     private String extractJwtFromCookies(HttpServletRequest request) {
         if (request.getCookies() != null) {
@@ -116,12 +119,13 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         }
         return null;
     }
+
     private void clearJwtCookie(HttpServletResponse response) {
         ResponseCookie deleteCookie = ResponseCookie.from("jwt", "")
                 .httpOnly(true)
-                .secure(false) // ✅ true in prod with HTTPS
+                .secure(false) // Set to true in production with HTTPS
                 .path("/")
-                .maxAge(0)     // expire immediately
+                .maxAge(0)
                 .sameSite("Lax")
                 .build();
 
